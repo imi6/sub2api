@@ -6,6 +6,7 @@ import dashboard from './dashboard'
 import channelMonitorV2 from './channelMonitorV2'
 import batchImage from './batchImage'
 import videoGuide from './videoGuide'
+import imageGuide from './imageGuide'
 import admin from './admin'
 import misc from './misc'
 
@@ -18,6 +19,7 @@ export default {
   ...channelMonitorV2,
   ...batchImage,
   ...videoGuide,
+  ...imageGuide,
   admin,
   ...misc,
 }

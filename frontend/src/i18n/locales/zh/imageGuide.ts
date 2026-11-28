@@ -1,0 +1,125 @@
+export default {
+  imageGuide: {
+    title: '生图对接文档',
+    description: '文生图、图生图、异步任务与图片下载',
+    intro: '通过 OpenAI 兼容图片接口生成或编辑图片。同步请求直接返回结果；较慢的生成任务可使用已启用的异步接口，保存任务 ID 后查询并下载。',
+    navTitle: '文档目录',
+    baseUrl: 'API 基础地址',
+    auth: '认证方式',
+    copy: '复制',
+    copied: '已复制',
+    keysLink: '获取 API 密钥',
+    channelsLink: '查看可用模型与价格',
+    baseUrlHint: '下面路径已包含 /v1；示例会去掉基础地址末尾的 /v1，避免重复拼接。',
+    placeholderHint: 'YOUR_API_KEY、YOUR_IMAGE_MODEL、imgtask_EXAMPLE 和 example.com 均为占位值。请替换为自己的密钥、可用图片模型、任务 ID 和真实素材 URL；尺寸、质量、图片数量按所选模型调整。',
+    sections: {
+      overview: {
+        title: '选择调用方式',
+        intro: '普通生图与视频任务使用不同的接口。先调用模型目录并在「可用渠道」核对图片能力，再选择同步或异步方式。',
+        notes: {
+          auth: '所有图片 API 请求都使用 Authorization: Bearer YOUR_API_KEY。密钥保存在服务端环境变量中，网站登录 Cookie 不能代替它。',
+          sync: '同步：POST /v1/images/generations 或 /v1/images/edits，在同一 HTTP 连接中等待图片结果。目前仅支持允许生图的 OpenAI 或 Grok 分组，适合耗时较短或需要直接兼容 Images API 的客户端。',
+          async: '异步：向同一路径追加 /async，收到 202 后查询 /v1/images/tasks/任务ID，适合耗时较长、容易碰到网关超时的生成请求。异步功能需由站点先启用。',
+          models: '模型目录只说明当前密钥可见的模型，不代表所有模型均支持生图、编辑、多图、透明背景或相同参数。价格和能力以模型说明及使用记录为准。',
+        },
+      },
+      endpoints: {
+        title: '图片接口一览',
+        intro: '同步和异步创建使用相同的模型与请求字段，异步接口增加任务包装，结果最终通过图片 URL 获取。',
+        notes: {
+          separate: '图片任务的 ID 使用 imgtask_ 前缀，查询路径是 /v1/images/tasks/任务ID。不要调用视频的 /v1/videos 路径，也没有普通图片任务的 /content 下载接口。',
+        },
+      },
+      parameters: {
+        title: '常用参数与模型限制',
+        intro: '文生图一般发送 JSON；图生图可以使用模型支持的 JSON 图片 URL 或 multipart 本地文件。以下字段并非每个模型都接受。',
+        notes: {
+          limits: 'size、quality、图片数量、输入格式和文件大小受模型及渠道限制。示例的 1024x1024、n=1 只是演示取值，切换模型时重新核对，勿将视频的 ratio、duration 字段用于图片接口。',
+          extra: 'background、output_format、output_compression、input_fidelity、mask 等扩展参数仅在模型支持时使用。mask 的格式、尺寸和透明区域要求同样以模型能力为准。',
+        },
+      },
+      generate: {
+        title: '同步文生图',
+        intro: '提交文字提示词后等待本次请求返回。响应常见为 data 数组，每项包含 b64_json 或 url，也可能附带 revised_prompt、size 与 usage。',
+        notes: {
+          response: '同步结果本身是图片响应，不会统一返回可查询的 imgtask_ 任务 ID。按照实际响应读取 data 中的全部图片，不要把示例的占位 Base64 当作真实图片。',
+          timeout: '遇到连接中断、504 或 Cloudflare 524 时，后台请求可能仍在执行；延长本地超时也不一定能绕过中间代理限制。先核对使用记录及响应线索，再决定是否重试；不要自动重复 POST，也不要假定改投 /async 会复用原请求。',
+        },
+      },
+      edits: {
+        title: '图生图与图片编辑',
+        intro: '使用 /v1/images/edits 提交参考图片和编辑提示词。JSON 适合已有可访问 URL 的素材，multipart 适合从应用上传本地文件。',
+        notes: {
+          json: '下方是 OpenAI 兼容分组的 JSON 编辑示例，使用 images 数组，每项写成 image_url 对象；images[].file_id 不受支持。Grok 原生编辑的 image 对象使用 url 和 type 字段，type 为 image_url，也可按模型约定使用 images 结构。素材 URL 必须可被服务读取，不能使用本地路径、blob: 地址或需登录的分享页；私有签名链接保留完整查询参数。',
+          multipart: 'multipart 使用 image 或 image[] 文件字段。让 cURL 或 FormData 自动生成 Content-Type 和 boundary，不要手动写 application/json。多图、遮罩及文件格式是否支持按目标模型核对。',
+          async: '编辑任务也可以使用 /v1/images/edits/async，请求体保持相同的 JSON 或 multipart 格式；仍需满足异步功能和分组条件。',
+        },
+      },
+      async: {
+        title: '提交异步图片任务',
+        intro: '耗时较长时优先选择异步方式，让任务在后台执行，客户端保存任务 ID 后再获取最终结果。',
+        notes: {
+          enabled: '异步图片任务需站点启用并配置可用的对象存储。目前仅支持允许生图的 OpenAI 或 Grok 分组。未启用或存储配置不完整时返回 404；不支持的平台返回 404，未获生图权限返回 403。',
+          accepted: '202 Accepted 只表示任务已受理。响应包含 id、task_id、status、poll_url、created_at、expires_at；Location 提供查询路径，Retry-After: 3 提示建议查询间隔。立即保存任务 ID，不要为同一次生成再次提交。',
+          stream: '异步请求不接受 stream=true，因为任务查询只返回一个最终 JSON 结果。省略 stream 或设为 false；JSON 和 multipart 都遵循此限制。',
+          uncertain: '如果提交断线或超时而没有拿到任务 ID，先核对使用记录或联系支持；没有通用的“找回上一请求”接口，也不承诺客户端 Idempotency-Key 能防止重复计费。',
+        },
+      },
+      polling: {
+        title: '查询任务与恢复轮询',
+        intro: '使用提交时同一 API 密钥查询任务，即使同一用户的另一把密钥也不能读取此任务。轮询请求返回 HTTP 200 时，仍需判断任务 status。',
+        notes: {
+          owner: '任务不存在、已过期或属于其他密钥时均可能返回 404。请保留完整任务 ID 并核对原始密钥；密钥停用、用户或 IP 限制等鉴权条件仍然生效。',
+          interval: '处理中的响应会提供 Retry-After: 3。优先遵守该值，查询网络异常或临时服务错误可退避重试同一 GET；不要重新生成。余额、额度或权限问题先按错误正文处理。',
+          retention: '后台生成请求默认设置 30 分钟执行时限，结果转存仍可能额外耗时。任务记录自最近一次状态更新后默认保留 24 小时。expires_at 是任务记录的过期时间，不代表图片直链也在同一时间过期；请及时保存结果。',
+          resume: '客户端等待超时或退出不会主动取消已经受理的任务。保存任务 ID，稍后使用原密钥继续查询。异步入口关闭后，已受理任务在有效期内仍可查询。',
+        },
+      },
+      results: {
+        title: '解析结果并保存图片',
+        intro: '同步响应读取 data，异步成功响应读取 result.data。图片 URL、Base64 数据和任务状态各自代表不同内容。',
+        notes: {
+          sync: '同步 data[].url 可为 HTTP(S) URL 或 data URL；data[].b64_json 是不带前缀的 Base64 图片数据。按实际字段处理，并根据图片实际格式选择扩展名，不能保证所有模型都返回 PNG。',
+          async: '异步结果会转存对象存储：result.data[].url 提供生成图片地址，image_url 是第一张图的便捷字段，b64_json 会移除。需要多张结果时遍历 result.data，而不是只读取 image_url。',
+          storage: '结果地址可能是公开链接或临时签名链接。原样使用并保留签名参数，及时下载到自己的存储；不要将本站 API 密钥发给外部图片地址。下载前确认 HTTP 成功与正确图片类型。',
+          failure: '异步 failed 的 error 可能是模型执行错误，也可能是生成后的结果转存失败。状态 failed 不等于一定未调用模型或一定没有计费，请结合 http_status、error 和「使用记录」排查，不盲目重发。',
+        },
+      },
+      errors: {
+        title: '错误处理与接入检查',
+        intro: '同时保存请求时间、HTTP 状态、错误正文、X-Request-ID（如有），以及异步任务 ID。请不要公开密钥和带签名的私有素材链接。',
+        notes: {
+          status: '任务查询 HTTP 200 只表示查询成功。status=failed 时读取任务的 http_status 和 error，修正原因后再决定是否创建新任务。',
+          timeout: '504、524 或网络断线不证明生成未执行。同步请求先核对使用记录；异步已拿到任务 ID 时只恢复查询。调整接入方式不能撤销之前可能已受理的请求。',
+          billing: '同步与异步使用相同的图片路由和计费规则。异步只是改变等待和取回结果的方式，价格以可用渠道和实际使用记录为准，不额外承诺所有失败场景均自动退款。',
+        },
+      },
+    },
+    columns: { method: '方法', path: '接口路径', purpose: '用途', field: '字段', type: '类型', description: '说明', status: '状态', action: '处理建议', http: 'HTTP 状态' },
+    endpoints: { models: '查询当前密钥可见的模型', generate: '同步文生图', edits: '同步图生图或编辑', asyncGenerate: '异步文生图，返回 202', asyncEdits: '异步图生图或编辑，返回 202', task: '查询同一密钥创建的异步图片任务' },
+    params: {
+      model: '建议显式填写当前密钥可用的图片模型完整名称，不依赖隐式默认值。',
+      prompt: '描述画面内容或编辑目标。图生图时明确哪些内容应保持、哪些内容需要变化。',
+      n: '生成数量，正整数，常用 1；最大值和是否允许多张取决于模型。',
+      size: '图片尺寸，例如 1024x1024，或模型支持的 auto。支持档位与实际输出以模型为准。',
+      quality: '可选质量档位，按模型接受的值填写，可能影响费用。',
+      responseFormat: '同步返回格式，常见 b64_json 或 url；部分模型仅支持一种，省略时使用模型默认行为。异步结果统一转存为 URL。',
+      images: 'JSON 编辑请求的参考图数组，每项为包含 image_url 字段的对象，字段值是素材 URL。不支持 file_id。',
+      image: 'multipart 编辑请求的本地图片文件，使用 image 或 image[] 字段；具体数量、格式及大小按模型要求。',
+      stream: '本文示例使用非流式。异步明确拒绝 true；同步流式支持情况取决于模型与客户端。',
+    },
+    statuses: { processing: '仍在执行，按 Retry-After 继续查询。', completed: '读取 image_url 或 result.data[].url，下载所有需要的图片。', failed: '停止轮询，检查 http_status 和 error；核对计费和失败原因后再决定是否重新提交。' },
+    errors: {
+      badRequest: '请求 JSON、字段类型、尺寸、数量或素材不符合要求，或向异步接口传入 stream=true。修正参数后再提交。',
+      unauthorized: 'API 密钥缺失、失效或停用；核对 Bearer 格式与当前密钥。',
+      forbidden: '分组未允许生图、模型权限受限、账户或内容审核限制。按错误正文核对。',
+      notFound: '异步未启用、分组平台不支持、任务不存在、过期或使用了另一把密钥；按具体错误正文区分。',
+      tooLarge: '请求体或单个素材超过限制，缩小文件或减少素材，并核对模型要求。',
+      rateLimit: '可能是请求频率、并发、余额、额度或订阅限制。频率限制遵守 Retry-After 并退避；余额或额度耗尽先处理，不无限重试。',
+      upstream: '模型或服务暂时异常，也可能是结果转存失败。查询可退避重试；创建请求先核对是否已受理。',
+      timeout: '网关或 CDN 等待超时，生成可能仍在执行。不要自动重复 POST；异步有任务 ID 时继续查原任务。',
+    },
+    examples: { models: 'cURL（Bash）· 查询模型', generate: 'cURL（Bash）· 同步文生图', syncResponse: 'JSON · 同步响应结构示例', editsJson: 'cURL（Bash）· 图片 URL 编辑', editsMultipart: 'cURL（Bash）· 上传本地图片编辑', asyncSubmit: 'cURL（Bash）· 提交异步文生图', asyncResponse: 'JSON · 202 受理响应示例', poll: 'cURL（Bash）· 查询异步任务', completed: 'JSON · 异步成功响应示例', failed: 'JSON · 异步失败响应示例', download: 'cURL（Bash）· 下载返回的图片 URL', python: 'Python · 异步生成、恢复查询并保存图片' },
+    pythonHint: '安装 requests，设置 API_KEY；新建任务再设置 IMAGE_MODEL，恢复任务改设 IMAGE_TASK_ID。API_BASE_URL 可选，默认为本站。示例仅提交一次，支持恢复原任务；实际创建会按模型计费，size 等参数须按模型调整。',
+  },
+}

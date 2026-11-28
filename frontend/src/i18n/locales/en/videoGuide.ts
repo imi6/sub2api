@@ -1,6 +1,6 @@
 export default {
   videoGuide: {
-    title: 'API Docs',
+    title: 'Video Generation API Docs',
     description: 'Video API: authentication, reference media, task polling, downloads and error handling',
     eyebrow: 'Video Generation API',
     intro: 'Create video tasks with your API key, provide a prompt and reference media supported by the model, then check the task and save the result. This guide includes copyable requests and a complete Python workflow.',

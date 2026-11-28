@@ -36,7 +36,7 @@ export default {
       notDownloaded: '未下载',
     },
     actions: {
-      usageGuide: '使用说明',
+      usageGuide: '批量生图使用说明',
       createJob: '创建批量任务',
       downloadSelected: '下载选中',
       deleteRecords: '删除记录',

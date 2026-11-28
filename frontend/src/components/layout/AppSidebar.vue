@@ -762,6 +762,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/profile', label: t('nav.profile'), icon: UserIcon },
     { path: '/settings/mcp', label: t('mcp.title'), icon: MCPIcon, featureFlag: flagMCP },
     { path: '/video-guide', label: t('nav.videoGuide'), icon: DocIcon },
+    { path: '/image-guide', label: t('nav.imageGuide'), icon: DocIcon },
     ...customMenuItemsForUser.value.map((item): NavItem => ({
       path: `/custom/${item.id}`,
       label: item.label,

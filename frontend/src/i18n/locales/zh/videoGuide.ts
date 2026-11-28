@@ -1,6 +1,6 @@
 export default {
   videoGuide: {
-    title: '对接文档',
+    title: '视频生成对接文档',
     description: '视频生成接口：鉴权、参考素材、任务轮询、结果下载与错误处理',
     eyebrow: '视频生成 API',
     intro: '使用本站 API 密钥提交视频生成任务，按模型传入提示词与参考素材，再查询状态并保存生成结果。本文提供可复制的请求示例和完整 Python 调用流程。',

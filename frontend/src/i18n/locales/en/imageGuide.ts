@@ -1,0 +1,125 @@
+export default {
+  imageGuide: {
+    title: 'Image Generation API Docs',
+    description: 'Text-to-image, image editing, async tasks and downloads',
+    intro: 'Generate or edit images through the OpenAI-compatible Images API. Synchronous requests return results directly; slower jobs can use enabled asynchronous endpoints so you can save a task ID, poll and download later.',
+    navTitle: 'On this page',
+    baseUrl: 'API base URL',
+    auth: 'Authentication',
+    copy: 'Copy',
+    copied: 'Copied',
+    keysLink: 'Get an API key',
+    channelsLink: 'View available models and prices',
+    baseUrlHint: 'Paths below include /v1. Examples remove a trailing /v1 from the base URL to avoid duplicating it.',
+    placeholderHint: 'YOUR_API_KEY, YOUR_IMAGE_MODEL, imgtask_EXAMPLE and example.com are placeholders. Replace them with your key, available image model, task ID and real media URLs. Adjust size, quality and image count for the selected model.',
+    sections: {
+      overview: {
+        title: 'Choose a request mode',
+        intro: 'Image generation and video tasks use different endpoints. Query the model directory and check image capabilities in Available Channels before choosing synchronous or asynchronous generation.',
+        notes: {
+          auth: 'Every image API request uses Authorization: Bearer YOUR_API_KEY. Keep the key in server-side environment variables. A website login cookie does not replace it.',
+          sync: 'Synchronous: POST /v1/images/generations or /v1/images/edits waits for the image result on the same HTTP connection. Only OpenAI or Grok groups with image generation enabled are supported. It suits shorter jobs and clients expecting a direct Images API response.',
+          async: 'Asynchronous: append /async to the create path, receive 202, then query /v1/images/tasks/task-ID. It suits longer jobs that may hit gateway timeouts. The platform must enable this feature first.',
+          models: 'The directory lists visible models, not a promise that every model supports generation, editing, multiple images, transparency or identical parameters. Check model guidance and Usage for capabilities and pricing.',
+        },
+      },
+      endpoints: {
+        title: 'Image endpoints',
+        intro: 'Synchronous and asynchronous creation use the same models and request fields. Async wraps generation in a task and provides image URLs when complete.',
+        notes: {
+          separate: 'Async image IDs start with imgtask_ and are queried at /v1/images/tasks/task-ID. Do not use /v1/videos. Ordinary image tasks have no separate /content download endpoint.',
+        },
+      },
+      parameters: {
+        title: 'Common parameters and model limits',
+        intro: 'Text-to-image normally uses JSON. Editing may use supported JSON image URLs or multipart local files. Not every model accepts every field below.',
+        notes: {
+          limits: 'Supported size, quality, image counts, formats and file sizes depend on the model and channel. Example values such as 1024x1024 and n=1 are illustrative. Recheck when switching models; video fields such as ratio and duration do not belong to the Images API.',
+          extra: 'Use background, output_format, output_compression, input_fidelity, mask and other options only when supported. Mask formats, dimensions and transparency requirements also depend on the model.',
+        },
+      },
+      generate: {
+        title: 'Synchronous text-to-image',
+        intro: 'Submit a prompt and wait for the request to return. Results commonly contain a data array with b64_json or url per image, and may include revised_prompt, size and usage.',
+        notes: {
+          response: 'A synchronous result is an image response and does not consistently provide a queryable imgtask_ ID. Read every image in data according to its actual format. The example Base64 value is a placeholder, not an image.',
+          timeout: 'After a disconnect, 504 or Cloudflare 524, the original request may still be running. A longer local timeout does not necessarily bypass intermediate proxies. Check Usage and response clues before retrying. Do not automatically repeat POST or assume switching to /async reuses the original request.',
+        },
+      },
+      edits: {
+        title: 'Image-to-image and editing',
+        intro: 'Submit source images and an edit prompt to /v1/images/edits. JSON works with accessible media URLs; multipart uploads files from your application.',
+        notes: {
+          json: 'The JSON example below targets an OpenAI-compatible group and uses an images array of image_url objects; images[].file_id is unsupported. A native Grok image object uses url and type fields with type set to image_url; an images structure may also be supported according to model guidance. Media URLs must be readable by the service, not local paths, blob: URLs or login-only share pages. Preserve all signed-URL query parameters.',
+          multipart: 'Use image or image[] file fields in multipart requests. Let cURL or FormData generate Content-Type and its boundary; do not set application/json manually. Check support for multiple images, masks and file formats against the selected model.',
+          async: 'Edits may also use /v1/images/edits/async with the same JSON or multipart body, provided the async feature and group requirements are met.',
+        },
+      },
+      async: {
+        title: 'Submit an async image task',
+        intro: 'For slower generation, use the async endpoint to execute in the background. Save the task ID and retrieve the final result later.',
+        notes: {
+          enabled: 'Async image tasks require the platform feature and working object storage. Only OpenAI or Grok groups with image generation enabled are supported. Disabled or incomplete storage returns 404; unsupported platforms return 404 and missing image permission returns 403.',
+          accepted: '202 Accepted means the task was accepted, not completed. The response contains id, task_id, status, poll_url, created_at and expires_at. Location provides the polling path and Retry-After: 3 recommends a polling interval. Save the ID immediately and do not submit the same generation again.',
+          stream: 'Async rejects stream=true because polling returns one final JSON result. Omit stream or use false. This applies to JSON and multipart requests.',
+          uncertain: 'If creation disconnects or times out before you receive an ID, check Usage or contact support first. There is no generic endpoint to recover the previous request, and a client Idempotency-Key is not a guarantee against duplicate charges.',
+        },
+      },
+      polling: {
+        title: 'Poll and resume a task',
+        intro: 'Query using the same API key that created the task. Another key belonging to the same user cannot read it. An HTTP 200 polling response still requires checking status.',
+        notes: {
+          owner: 'An unknown, expired or differently owned task may return 404. Keep the entire ID and original key. Disabled keys, user restrictions, IP rules and other authentication checks still apply.',
+          interval: 'Processing responses provide Retry-After: 3. Honor it and back off when retrying the same GET after network or temporary service errors. Do not create another image. Resolve balance, quota and permission errors according to the response first.',
+          retention: 'The background generation request has a default 30-minute execution timeout; storing its results may take additional time. Task records normally expire 24 hours after their latest state update. expires_at refers to the task record, not necessarily the image URL. Save results promptly.',
+          resume: 'A client timeout or exit does not actively cancel an accepted task. Keep the ID and resume with the original key. Existing tasks remain queryable within their lifetime after new async submissions are disabled.',
+        },
+      },
+      results: {
+        title: 'Read and save image results',
+        intro: 'Read data for synchronous responses and result.data for successful async tasks. Image URLs, Base64 data and task status have different purposes.',
+        notes: {
+          sync: 'Synchronous data[].url may be an HTTP(S) URL or a data URL; data[].b64_json contains Base64 image bytes without a prefix. Handle the actual field and choose the extension from the actual format. Not every model returns PNG.',
+          async: 'Async results are stored in object storage. result.data[].url contains each image URL and image_url mirrors the first one. b64_json is removed. Iterate through result.data for multiple images instead of reading only image_url.',
+          storage: 'Result URLs can be public or temporary signed links. Preserve all signature parameters and download to your own storage promptly. Never send your platform API key to an external image URL. Check HTTP success and image content type before saving.',
+          failure: 'An async failed state may mean model execution failed or that storing an already generated result failed. It does not prove that the model was never called or that there was no charge. Inspect http_status, error and Usage before resubmitting.',
+        },
+      },
+      errors: {
+        title: 'Errors and integration checks',
+        intro: 'Keep the request time, HTTP status, error body, X-Request-ID when present, and async task ID. Do not expose API keys or signed private-media URLs.',
+        notes: {
+          status: 'HTTP 200 on a task query means the query succeeded. When status=failed, inspect the task http_status and error, resolve the cause and only then decide whether to create another task.',
+          timeout: '504, 524 or a disconnect does not prove that generation never ran. Check Usage for synchronous requests. If you have an async task ID, resume that task. Changing the integration mode does not revoke a request that may already be accepted.',
+          billing: 'Sync and async use the same image routing and billing rules. Async changes how you wait and retrieve results. Pricing follows Available Channels and Usage; automatic refunds are not guaranteed for every failure scenario.',
+        },
+      },
+    },
+    columns: { method: 'Method', path: 'Endpoint', purpose: 'Purpose', field: 'Field', type: 'Type', description: 'Description', status: 'Status', action: 'Recommended action', http: 'HTTP status' },
+    endpoints: { models: 'List models visible to the key', generate: 'Synchronous text-to-image', edits: 'Synchronous image editing', asyncGenerate: 'Async text-to-image; returns 202', asyncEdits: 'Async image editing; returns 202', task: 'Query an async task created by the same key' },
+    params: {
+      model: 'Explicitly provide the full name of an available image model instead of relying on an implicit default.',
+      prompt: 'Describe the image or edit target. For edits, explain what should remain and what should change.',
+      n: 'Positive integer image count, commonly 1. Maximum and multiple-image support depend on the model.',
+      size: 'Image size such as 1024x1024, or auto when supported. Available tiers and output dimensions depend on the model.',
+      quality: 'Optional model-specific quality tier, which may affect pricing.',
+      responseFormat: 'Common sync formats are b64_json and url, but some models support only one. Omit for model defaults. Async results are stored and returned as URLs.',
+      images: 'Reference-image array for JSON edits. Each item is an object with an image_url field containing the media URL. file_id is unsupported.',
+      image: 'Local image files for multipart edits, using image or image[] fields. Counts, formats and sizes depend on the model.',
+      stream: 'Examples are non-streaming. Async rejects true; sync streaming support depends on the model and client.',
+    },
+    statuses: { processing: 'Still running. Continue polling according to Retry-After.', completed: 'Read image_url or result.data[].url and download all required images.', failed: 'Stop polling and inspect http_status and error. Check charges and the failure cause before deciding to resubmit.' },
+    errors: {
+      badRequest: 'Invalid JSON, field types, size, count or media, or stream=true on async. Correct the parameters before resubmitting.',
+      unauthorized: 'Missing, invalid or disabled API key. Verify Bearer formatting and the current key.',
+      forbidden: 'The group disallows generation, model permissions are restricted, or an account or moderation rule blocks the request. Inspect the error.',
+      notFound: 'Async is disabled, the group platform is unsupported, or the task is unknown, expired or owned by a different key. Distinguish these using the body.',
+      tooLarge: 'The body or a media item exceeds limits. Reduce files or media count and check model requirements.',
+      rateLimit: 'May indicate rate, concurrency, balance, quota or subscription limits. Honor Retry-After and back off for rate limits. Resolve exhausted balance or quota instead of retrying indefinitely.',
+      upstream: 'Temporary model or service failure, or result-storage failure. Status queries may retry with backoff. Verify acceptance before retrying creation.',
+      timeout: 'Gateway or CDN timeout; generation may still be running. Do not automatically repeat POST. Continue polling the original async task if its ID is known.',
+    },
+    examples: { models: 'cURL (Bash) · List models', generate: 'cURL (Bash) · Synchronous generation', syncResponse: 'JSON · Example synchronous response', editsJson: 'cURL (Bash) · Edit using an image URL', editsMultipart: 'cURL (Bash) · Edit using a local image', asyncSubmit: 'cURL (Bash) · Submit async generation', asyncResponse: 'JSON · Example 202 response', poll: 'cURL (Bash) · Poll the image task', completed: 'JSON · Example completed task', failed: 'JSON · Example failed task', download: 'cURL (Bash) · Download the returned image URL', python: 'Python · Async generation, resume and download' },
+    pythonHint: 'Install requests and set API_KEY. For a new task also set IMAGE_MODEL; to resume, set IMAGE_TASK_ID instead. API_BASE_URL is optional and defaults to this platform. The example creates once and can resume the original task. Real creation is billable; adjust size and other fields for the model.',
+  },
+}

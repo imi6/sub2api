@@ -319,9 +319,22 @@ const routes: RouteRecordRaw[] = [
     meta: {
       requiresAuth: true,
       requiresAdmin: false,
-      title: 'API Docs',
+      title: 'Video Generation API Docs',
       titleKey: 'videoGuide.title',
       descriptionKey: 'videoGuide.description'
+    }
+  },
+  {
+    path: '/image-guide',
+    name: 'ImageGuide',
+    alias: '/docs/image',
+    component: () => import('@/views/user/ImageGuideView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Image Generation API Docs',
+      titleKey: 'imageGuide.title',
+      descriptionKey: 'imageGuide.description'
     }
   },
   {
@@ -773,8 +786,8 @@ const router = createRouter({
     if (savedPosition) {
       return savedPosition
     }
-    // 对接文档支持目录锚点及带章节的分享链接，避开固定顶栏。
-    if (to.name === 'VideoGuide' && to.hash) {
+    // 对接文档的章节定位避开固定顶栏。
+    if ((to.name === 'VideoGuide' || to.name === 'ImageGuide') && to.hash) {
       const section = document.getElementById(to.hash.slice(1))
       if (section) return { el: section, top: 88 }
     }

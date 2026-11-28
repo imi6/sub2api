@@ -36,7 +36,7 @@ export default {
       notDownloaded: 'Not downloaded',
     },
     actions: {
-      usageGuide: 'Usage guide',
+      usageGuide: 'Batch Image Guide',
       createJob: 'Create batch job',
       downloadSelected: 'Download selected',
       deleteRecords: 'Delete records',
